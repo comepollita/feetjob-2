@@ -1,0 +1,29 @@
+name: Crear instalador
+on: [push, workflow_dispatch]
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -B build
+      - run: cmake --build build --config Release --parallel
+      - run: choco install innosetup -y --no-progress
+      - run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FEETJOB-instalador-Windows
+          path: out/*.exe
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -B build -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+      - run: cmake --build build --config Release --parallel
+      - run: |
+          mkdir -p root out
+          cp -R build/FEETJOB_artefacts/Release/VST3/FEETJOB.vst3 root/
+          pkgbuild --root root --identifier com.feetjob.vst3 --version 1.0.0 --install-location /Library/Audio/Plug-Ins/VST3 out/FEETJOB_Instalador_Mac.pkg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FEETJOB-instalador-Mac
+          path: out/*.pkg
